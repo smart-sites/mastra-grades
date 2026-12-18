@@ -1,0 +1,94 @@
+---
+title: "Grades.com | Tools"
+description: "Add Grades.com review tools to Mastra agents: search Google and other customer reviews, summarize ratings, draft replies and send review requests with approval."
+packages:
+  - "@gradescom/mastra"
+---
+
+# Grades.com
+
+The `@gradescom/mastra` package exposes the [Grades.com](https://www.grades.com) Reviews API as Mastra-compatible tools. Each factory returns a tool created with [`createTool()`](/reference/tools/create-tool) and a Zod input schema. Agents can search a business's Google reviews and other customer reviews, get review totals for a period, draft replies and email review requests.
+
+## Installation
+
+```sh npm2yarn
+npm install @gradescom/mastra zod
+```
+
+Create an API key at [my.grades.com/connect](https://my.grades.com/connect) and add it to `.env`:
+
+```bash title=".env"
+GRADES_API_KEY=your-api-key
+```
+
+## Quick start
+
+Use `createGradesTools()` to get all five tools with one shared client:
+
+```typescript title="src/mastra/tools/index.ts"
+import { createGradesTools } from '@gradescom/mastra'
+
+const tools = createGradesTools()
+// Read-only (no reply drafts, no emails):
+// const tools = createGradesTools({ readOnly: true })
+```
+
+Each tool can also be created individually with `createListBusinessesTool()`, `createSearchReviewsTool()`, `createReviewSummaryTool()`, `createDraftReplyTool()` and `createSendReviewRequestTool()`.
+
+## Agent example
+
+```typescript title="src/mastra/agents/reviews-agent.ts"
+import { Agent } from '@mastra/core/agent'
+import { createGradesTools } from '@gradescom/mastra'
+
+export const reviewsAgent = new Agent({
+  id: 'reviews-agent',
+  name: 'Reviews Agent',
+  model: '__ROUTER_ANTHROPIC_MODEL_SONNET__',
+  instructions:
+    'You help a business owner keep up with customer reviews. Start with list_businesses to find the business ID.',
+  tools: createGradesTools({ requireApprovalToSend: true }),
+})
+```
+
+## Test in Studio
+
+Run `mastra dev`, open **Reviews Agent** and send:
+
+```text
+Which of my reviews from the last 30 days still need a reply? Draft a reply to the lowest rated one.
+```
+
+Studio shows `list_businesses`, then `search_reviews` and `draft_reply`. The draft is returned as text; nothing is posted.
+
+## Tools
+
+| Tool ID | Description |
+| - | - |
+| `list_businesses` | Businesses (locations) the API key can reach, with their IDs. Read-only. |
+| `search_reviews` | Reviews of one business, newest first, by words, star rating, dates or reply status. Read-only. |
+| `review_summary` | Totals for a period of up to 366 days: count, average rating, unanswered, per star and per review site. Read-only. |
+| `draft_reply` | A suggested reply to one review. Nothing is saved or posted. |
+| `send_review_request` | Emails one customer a review request. With `requireApprovalToSend: true` the run suspends for approval first. |
+
+## Configuration
+
+<PropertiesTable
+  content={[
+    { name: 'apiKey', type: 'string', description: 'Grades.com API key. Falls back to the `GRADES_API_KEY` environment variable.', isOptional: true },
+    { name: 'readOnly', type: 'boolean', description: 'Leave out `draft_reply` and `send_review_request`.', isOptional: true, defaultValue: 'false' },
+    { name: 'requireApprovalToSend', type: 'boolean', description: 'Set `requireApproval` on `send_review_request` so a person approves each email.', isOptional: true, defaultValue: 'false' },
+    { name: 'timeoutMs', type: 'number', description: 'Request timeout in milliseconds.', isOptional: true, defaultValue: '60000' },
+  ]}
+/>
+
+## Environment variables
+
+| Variable | Description |
+| - | - |
+| `GRADES_API_KEY` | Your Grades.com API key. Used when `apiKey` isn't passed. |
+
+## Related
+
+- [`createTool()`](/reference/tools/create-tool)
+- [Grades.com package on GitHub](https://github.com/smart-sites/mastra-grades)

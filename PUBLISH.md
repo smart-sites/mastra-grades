@@ -38,3 +38,15 @@ git push --follow-tags
 The `Publish` workflow checks the tag matches `package.json`, runs the tests (which build `dist/`) and publishes
 with provenance. Keep `VERSION` in `src/index.ts` (sent in the User-Agent) in step with `package.json`.
 
+## Mastra docs listing (mastra.ai/docs Integrations > Tools), only after the package is on npm
+
+mastra-ai/mastra does not accept pull requests from outside contributors (CONTRIBUTING.md: "disabled pull requests
+for outside contributors"); new integrations go through the "Integration Request" issue form. The issue text is in
+`docs/mastra-integration-issue.md` and points to a ready docs page in their format (`docs/grades.mdx`). File it
+after the first publish:
+
+```sh
+gh issue create --repo mastra-ai/mastra --title "[INTEGRATION] Grades.com review tools (@gradescom/mastra)" --label integration --label enhancement --body-file docs/mastra-integration-issue.md
+```
+
+If `--label` is refused for a non-member, run it again without the two `--label` flags (the form adds them).
