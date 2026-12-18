@@ -1,0 +1,29 @@
+name: Publish
+
+# Runs when a version tag is pushed (v0.1.1). Publishes to npm with provenance through
+# npm trusted publishing (OIDC): no npm token is stored in this repository.
+# One-time setup: see PUBLISH.md.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Tag must match package.json
+        run: test "v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}"
+      - run: npm ci
+      - run: npm test
+      - run: npm publish --provenance --access public
